@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Em đồng ý làm người yêu anh?</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#0b1220;
+      --accent:#ff5c8a;
+      --text:#f8fafc;
+    }
+    *{box-sizing:border-box; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    html,body{height:100%; margin:0; background: radial-gradient(circle at 10% 10%, #10243a 0%, var(--bg) 40%, #071026 100%); color:var(--text);}
+    .wrap{min-height:100%; display:flex; align-items:center; justify-content:center; padding:30px;}
+    .card{
+      width:780px; max-width:96vw; height:460px; background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border-radius:18px; padding:32px; position:relative; overflow:hidden; box-shadow: 0 10px 40px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      backdrop-filter: blur(6px);
+    }
+    h1{margin:0 0 8px; font-size:28px; letter-spacing:0.2px}
+    p.lead{margin:0 0 20px; color:rgba(248,250,252,0.78)}
+    .question{font-size:20px; margin-bottom:18px}
+    .buttons{
+      width:100%; height:220px; position:relative; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      display:flex; align-items:center; justify-content:center;
+    }
+    button{
+      --w:140px; --h:56px;
+      min-width:var(--w); height:var(--h); border-radius:12px;
+      border:0; outline:0; cursor:pointer; font-weight:700; font-size:16px;
+      display:inline-flex; align-items:center; justify-content:center;
+      box-shadow: 0 8px 20px rgba(2,6,23,0.45);
+      transition: transform .15s ease, box-shadow .15s ease;
+      user-select:none;
+    }
+    button:active{transform:scale(.98)}
+    .yes{
+      background: linear-gradient(90deg, #ff7ab6, #ff5c8a);
+      color:white; margin-right:20px;
+    }
+    .no{
+      background: linear-gradient(90deg,#94a3b8,#64748b);
+      color:white;
+      position:absolute;
+      left:calc(50% + 110px); top: calc(50% - 28px);
+      transform:translate(-50%,-50%);
+    }
+
+    /* overlay result */
+    .overlay{
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.02), rgba(0,0,0,0.5));
+      z-index:30; pointer-events:none; opacity:0; transition:opacity .4s ease;
+      flex-direction:column;
+    }
+    .overlay.visible{pointer-events:auto; opacity:1}
+    .big{
+      font-size:36px; font-weight:900; color:var(--accent); text-align:center; text-shadow: 0 6px 30px rgba(255,92,138,0.25);
+      margin-bottom:10px;
+    }
+    .sub{color:rgba(248,250,252,0.9); font-size:18px; margin-bottom:14px}
+    /* hearts */
+    .heart{
+      position:absolute; width:18px; height:18px; transform:translate(-50%,-50%) scale(0);
+      animation: floatUp 2.8s linear forwards;
+      z-index:40;
+      pointer-events:none;
+    }
+    @keyframes floatUp{
+      0%{transform:translate(-50%,-50%) scale(0); opacity:0}
+      10%{transform:translate(-50%,-40%) scale(1); opacity:1}
+      100%{transform:translate(-50%,-220%) scale(1.2); opacity:0}
+    }
+    /* small footer */
+    .footer{position:absolute; bottom:14px; left:18px; font-size:12px; color:rgba(248,250,252,0.6)}
+    @media (max-width:520px){
+      .card{padding:20px; height:520px}
+      .yes{min-width:120px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <h1>Anh có điều muốn hỏi em...</h1>
+      <p class="lead">Một câu hỏi đơn giản, nhưng rất chân thành.</p>
+
+      <div class="question">Em có đồng ý làm người yêu anh không?</div>
+
+      <div class="buttons" id="arena">
+        <button class="yes" id="yesBtn">❤ YES</button>
+        <button class="no" id="noBtn" aria-hidden="true">NO</button>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="big" id="resultTitle">EM ĐỒNG Ý LÀM NGƯỜI YÊU ANH</div>
+        <div class="sub">Từ giờ, anh sẽ cố gắng mỗi ngày để làm em hạnh phúc❤️</div>
+      </div>
+
+      <div class="footer">Nếu không thấy hiệu ứng trái tim, thử bấm YES thêm lần nữa 😊</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const arena = document.getElementById('arena');
+      const noBtn = document.getElementById('noBtn');
+      const yesBtn = document.getElementById('yesBtn');
+      const overlay = document.getElementById('overlay');
+      const card = document.getElementById('card');
+
+      // đặt vị trí ban đầu cho nút NO (center-right)
+      function placeNoInitial(){
+        const rect = arena.getBoundingClientRect();
+        noBtn.style.left = (rect.width/2 + 110) + 'px';
+        noBtn.style.top = (rect.height/2) + 'px';
+      }
+      // random di chuyển NO khi hover/cố click
+      function moveNoRandom(){
+        const rect = arena.getBoundingClientRect();
+        const btnW = noBtn.offsetWidth;
+        const btnH = noBtn.offsetHeight;
+        // giới hạn vùng (padding 10px)
+        const padding = 12;
+        const maxX = rect.width - btnW - padding;
+        const maxY = rect.height - btnH - padding;
+        // random pos
+        const x = Math.floor(Math.random() * (maxX - padding)) + padding;
+        const y = Math.floor(Math.random() * (maxY - padding)) + padding;
+        noBtn.style.left = x + 'px';
+        noBtn.style.top = y + 'px';
+      }
+
+      // làm NO chạy khi chuột đi vào gần
+      noBtn.addEventListener('mouseenter', moveNoRandom);
+      noBtn.addEventListener('click', (e)=>{
+        // nếu người cố click, vẫn né + thêm vài lần chạy
+        e.preventDefault();
+        for(let i=0;i<3;i++){
+          setTimeout(moveNoRandom, i*120);
+        }
+      });
+
+      // ngăn keyboard focus vào NO
+      noBtn.addEventListener('focus', ()=> yesBtn.focus());
+
+      // YES click -> show overlay + hearts
+      yesBtn.addEventListener('click', showLove);
+
+      function showLove(){
+        overlay.classList.add('visible');
+        spawnHearts(16);
+        // small pulse animation on YES
+        yesBtn.style.transform = 'scale(1.06)';
+        setTimeout(()=> yesBtn.style.transform = '', 300);
+      }
+
+      // spawn hearts randomly in the card area
+      function spawnHearts(count=12){
+        const cardRect = card.getBoundingClientRect();
+        for(let i=0;i<count;i++){
+          const h = document.createElement('div');
+          h.className = 'heart';
+          // create heart with emoji (works everywhere) inside a span
+          h.innerHTML = '❤️';
+          // random start position across bottom half
+          const startX = Math.random()* (cardRect.width * 0.9) + cardRect.left*0;
+          const startY = cardRect.height * (0.5 + Math.random()*0.45);
+          h.style.left = (startX + Math.random()*20) + 'px';
+          h.style.top = (startY + Math.random()*20) + 'px';
+          // random animation duration
+          h.style.animationDuration = (2.2 + Math.random()*1.2) + 's';
+          // append to card
+          card.appendChild(h);
+          // remove after animation
+          setTimeout(()=> h.remove(), 4000);
+        }
+      }
+
+      // khi cửa sổ thay đổi kích thước -> đặt lại vị trí NO
+      window.addEventListener('resize', placeNoInitial);
+      // khởi tạo
+      placeNoInitial();
+
+      // thêm một chút tương tác: nếu dùng keyboard để tab, không cho chọn NO
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === 'Tab'){
+          // nếu focus vào noBtn, chuyển sang yesBtn
+          if(document.activeElement === noBtn){
+            e.preventDefault();
+            yesBtn.focus();
+          }
+        }
+      });
+
+      // nhỏ: nếu người muốn in chữ lớn "YES" liên tục (theo yêu cầu "to lên") thì bấm YES nhiều lần sẽ phóng to thông điệp
+      let times = 0;
+      yesBtn.addEventListener('click', ()=>{
+        times++;
+        const big = document.getElementById('resultTitle');
+        if(times>1){
+          big.style.transform = `scale(${1 + Math.min(1.6, times*0.25)})`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
